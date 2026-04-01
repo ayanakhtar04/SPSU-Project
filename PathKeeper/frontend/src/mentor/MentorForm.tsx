@@ -48,6 +48,37 @@ const MentorForm: React.FC = () => {
     alert('Form saved');
   };
 
+  const downloadPdf = async () => {
+    if (!session) return;
+    try {
+      const token = session.token;
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      const mentorId = payload.sub || payload.id;
+      const res = await fetch(`${endpoint}/${mentorId}/pdf`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const j = await res.json();
+          detail = j?.error || j?.message || '';
+        } catch {
+          /* ignore */
+        }
+        throw new Error(detail ? `Download failed: ${detail}` : `Download failed (HTTP ${res.status})`);
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mentor-form-${mentorId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch {
+      alert('Failed to download PDF');
+    }
+  };
+
   return (
     <Paper elevation={0} sx={{ p:3, border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
       <Typography variant="h5" fontWeight={700} mb={2}>Mentor Profile Form</Typography>
@@ -73,7 +104,10 @@ const MentorForm: React.FC = () => {
         <TextField fullWidth label="Bio / About Me" value={form.bio} onChange={e=>change('bio', e.target.value)} multiline minRows={4} />
       </Stack>
       <Box mt={3}>
-        <Button variant="contained" onClick={submit} disabled={loading}>{loading ? 'Saving…' : 'Save Profile'}</Button>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+          <Button variant="contained" onClick={submit} disabled={loading}>{loading ? 'Saving…' : 'Save Profile'}</Button>
+          <Button variant="outlined" onClick={downloadPdf} disabled={loading}>Download PDF</Button>
+        </Stack>
       </Box>
     </Paper>
   )

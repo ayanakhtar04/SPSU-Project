@@ -7,9 +7,15 @@ exports.getStudentMentor = getStudentMentor;
 const assignmentService_1 = require("../services/assignmentService");
 async function postAssignment(req, res, next) {
     try {
-        const { studentId, mentorId } = (req.body || {});
-        if (!studentId || !mentorId)
-            return res.status(400).json({ ok: false, error: 'Missing studentId or mentorId' });
+        const body = (req.body || {});
+        const studentId = body.studentId || body.studentID || body.student_id;
+        const mentorId = body.mentorId || body.mentorID || body.mentor_id;
+        if (!studentId || !mentorId) {
+            return res.status(400).json({
+                ok: false,
+                error: 'Missing studentId or mentorId',
+            });
+        }
         const assignment = await (0, assignmentService_1.assignMentorToStudent)({ studentId, mentorId, assignedBy: req.user.id });
         return res.json({
             ok: true,

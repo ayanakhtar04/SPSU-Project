@@ -26,7 +26,10 @@ class PrismaUserStore implements IUserStore {
         { email: { contains: search, mode: 'insensitive' } }
       ];
     }
-    if (role) where.role = role;
+    if (role) {
+      if (role === 'coordinator') where.role = { in: ['coordinator', 'counselor'] };
+      else where.role = role;
+    }
     const [rows, total] = await Promise.all([
       prisma.user.findMany({ where, orderBy: { createdAt: 'asc' }, skip, take }),
       prisma.user.count({ where })

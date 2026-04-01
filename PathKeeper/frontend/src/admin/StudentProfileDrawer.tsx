@@ -47,7 +47,7 @@ const StudentProfileDrawer: React.FC<Props> = ({ open, student, onClose }) => {
             <Divider />
             <Stack direction="row" spacing={1} flexWrap="wrap">
               <Button size="small" variant="contained" onClick={()=> window.alert('Placeholder: Flag for review')}>Flag</Button>
-              <Button size="small" variant="outlined" onClick={()=> window.alert('Placeholder: Message Counselor')}>Message Counselor</Button>
+              <Button size="small" variant="outlined" onClick={()=> window.alert('Placeholder: Message Coordinator')}>Message Coordinator</Button>
               <Button size="small" variant="outlined" onClick={()=> window.alert('Placeholder: Generate Report')}>Report</Button>
             </Stack>
             <Box sx={{ mt:2 }}>

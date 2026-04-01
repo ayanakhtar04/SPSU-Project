@@ -9,8 +9,15 @@ import {
 
 export async function postAssignment(req: AuthedRequest, res: Response, next: NextFunction) {
   try {
-    const { studentId, mentorId } = (req.body || {}) as { studentId?: string; mentorId?: string };
-    if (!studentId || !mentorId) return res.status(400).json({ ok: false, error: 'Missing studentId or mentorId' });
+    const body = (req.body || {}) as any;
+    const studentId = body.studentId || body.studentID || body.student_id;
+    const mentorId = body.mentorId || body.mentorID || body.mentor_id;
+    if (!studentId || !mentorId) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Missing studentId or mentorId',
+      });
+    }
 
     const assignment = await assignMentorToStudent({ studentId, mentorId, assignedBy: req.user!.id });
     return res.json({

@@ -7,7 +7,7 @@ import Sidebar from './components/Sidebar';
 import { DarkModeProvider } from './theme/DarkModeContext';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AuthCard } from './auth/AuthCard';
-import { studentLogin, studentSignup, mentorLogin, mentorSignup, counselorLogin, counselorSignup, adminLogin, decodeJwt } from './auth/api';
+import { studentLogin, studentSignup, mentorLogin, mentorSignup, coordinatorLogin, coordinatorSignup, adminLogin, decodeJwt } from './auth/api';
 import Overview from './pages/Overview';
 import Settings from './pages/Settings';
 import App from './App';
@@ -39,7 +39,7 @@ function usePersistentState(key, initial) {
 
 function AuthScreen() {
   const { login } = useAuth();
-  const [role, setRole] = useState('student'); // 'student' | 'mentor' | 'counselor' | 'admin'
+  const [role, setRole] = useState('student'); // 'student' | 'mentor' | 'coordinator' | 'admin'
   const [mode, setMode] = useState('login');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -58,12 +58,12 @@ function AuthScreen() {
         const dec = decodeJwt(resp.token) || {};
         const roleFromToken = dec.role || dec.user?.role || 'mentor';
         login({ token: resp.token, kind:'user', role: roleFromToken });
-      } else if (role==='counselor') {
+      } else if (role==='coordinator') {
         const resp = mode==='signup'
-          ? await counselorSignup({ name: data.name || 'Counselor', email: data.email, password: data.password, signupSecret: data.signupSecret })
-          : await counselorLogin({ email: data.email, password: data.password });
+          ? await coordinatorSignup({ name: data.name || 'Coordinator', email: data.email, password: data.password, signupSecret: data.signupSecret })
+          : await coordinatorLogin({ email: data.email, password: data.password });
         const dec = decodeJwt(resp.token) || {};
-        const roleFromToken = dec.role || dec.user?.role || 'counselor';
+        const roleFromToken = dec.role || dec.user?.role || 'coordinator';
         login({ token: resp.token, kind:'user', role: roleFromToken });
       } else if (role==='admin') {
         // Admin login only (no signup path via UI)
@@ -81,7 +81,7 @@ function AuthScreen() {
         <Stack direction="row" spacing={2}>
           <Button variant={role==='student'? 'contained':'outlined'} onClick={()=> setRole('student')} size="small">Student</Button>
           <Button variant={role==='mentor'? 'contained':'outlined'} onClick={()=> setRole('mentor')} size="small">Mentor</Button>
-          <Button variant={role==='counselor'? 'contained':'outlined'} onClick={()=> setRole('counselor')} size="small">Counselor</Button>
+          <Button variant={role==='coordinator'? 'contained':'outlined'} onClick={()=> setRole('coordinator')} size="small">Coordinator</Button>
           <Button variant={role==='admin'? 'contained':'outlined'} onClick={()=> setRole('admin')} size="small">Admin</Button>
         </Stack>
         <AuthCard role={role} mode={mode} setMode={setMode} loading={loading} error={error} onSubmit={handleSubmit} allowMentorSignup={false} allowCounselorSignup={true} />
@@ -229,8 +229,8 @@ function Shell() {
     navigate('/admin', { replace: true });
   }
   // counselor redirect
-  if (session.role === 'counselor' && !location.pathname.startsWith('/counselor')) {
-    navigate('/counselor', { replace: true });
+  if ((session.role === 'coordinator' || session.role === 'counselor') && !(location.pathname.startsWith('/coordinator') || location.pathname.startsWith('/counselor'))) {
+    navigate('/coordinator', { replace: true });
   }
   // student redirect (use /student prefix now)
   if (session.kind === 'student' && !location.pathname.startsWith('/student')) {
@@ -250,7 +250,7 @@ function Shell() {
     );
   }
   // Determine if path uses embedded nav
-  const usingEmbeddedNav = location.pathname.startsWith('/mentor') || location.pathname.startsWith('/admin') || location.pathname.startsWith('/counselor');
+  const usingEmbeddedNav = location.pathname.startsWith('/mentor') || location.pathname.startsWith('/admin') || location.pathname.startsWith('/coordinator') || location.pathname.startsWith('/counselor');
   return (
     <DarkModeProvider value={{ dark, toggleDark: () => setDark(v=>!v), setDark }}>
       <ThemeProvider theme={theme}>
@@ -271,6 +271,7 @@ function Shell() {
             <Route path="/import" element={<StudentImport />} />
             <Route path="/admin/*" element={<AdminApp />} />
             <Route path="/mentor/*" element={<MentorApp />} />
+            <Route path="/coordinator/*" element={<CounselorApp />} />
             <Route path="/counselor/*" element={<CounselorApp />} />
           </Routes>
         </Box>

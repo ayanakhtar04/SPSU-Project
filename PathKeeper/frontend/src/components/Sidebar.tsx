@@ -53,7 +53,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open: controlledOpen, onToggle }) => 
     { to: '/import', label: 'Import', caption: 'Bulk students', icon: <SettingsRoundedIcon fontSize="small" /> },
     { to: '/settings', label: 'Settings', caption: 'Theme & tools', icon: <SettingsRoundedIcon fontSize="small" /> },
   ];
-  const mentorLink: NavItem[] = role && ['mentor','teacher','counselor','admin'].includes(role.toLowerCase())
+  const mentorLink: NavItem[] = role && ['mentor', 'teacher', 'coordinator', 'counselor', 'admin'].includes(role.toLowerCase())
     ? [{ to: '/mentor', label: 'Mentor Dash', caption: 'Advise students', icon: <DashboardIcon fontSize="small" /> }]
     : [];
   const items: NavItem[] = mentorLink.concat(baseItems);

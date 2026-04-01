@@ -48,7 +48,8 @@ function decodeRole(token: string | undefined) {
 }
 
 async function json<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) }, ...init });
+  const headers = { 'Content-Type': 'application/json', ...(init?.headers || {}) };
+  const res = await fetch(url, { ...init, headers });
   if (!res.ok) {
     let detail = '';
     try {
@@ -621,11 +622,11 @@ const CounselorApp: React.FC = () => {
   };
 
   if (!token) return null;
-  if (role !== 'counselor') {
+    if (role !== 'coordinator' && role !== 'counselor') {
     return (
       <Box sx={{ p: 3 }}>
         <Typography variant="h6" fontWeight={700}>
-          Counselor access required.
+            Coordinator access required.
         </Typography>
         <Button onClick={logout} sx={{ mt: 2 }} variant="outlined">
           Logout
@@ -731,7 +732,7 @@ const CounselorApp: React.FC = () => {
         <Box sx={{ p: 1.5, display: 'flex', alignItems: 'center', justifyContent: sidebarOpen ? 'space-between' : 'center' }}>
           {sidebarOpen && (
             <Typography variant="h6" fontWeight={800}>
-              Counselor
+              Coordinator
             </Typography>
           )}
           <IconButton size="small" onClick={() => setSidebarOpen((o) => !o)}>
@@ -743,7 +744,7 @@ const CounselorApp: React.FC = () => {
           <NavBtn
             active={page === 'dashboard'}
             icon={<SpaceDashboardIcon fontSize="small" />}
-            label="Counselor Dashboard"
+            label="Coordinator Dashboard"
             onClick={() => setPage('dashboard')}
             open={sidebarOpen}
           />
@@ -824,7 +825,7 @@ const CounselorApp: React.FC = () => {
               <Avatar sx={{ width: 40, height: 40, bgcolor: 'primary.main' }}>C</Avatar>
               <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
                 <Typography variant="subtitle2" fontWeight={600} noWrap>
-                  Counselor
+                  Coordinator
                 </Typography>
                 <Typography variant="caption" color="text.secondary" noWrap>
                   Assign mentors & teachers

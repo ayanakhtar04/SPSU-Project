@@ -105,33 +105,40 @@ router.post('/teacher/login', async (req: Request, res: Response, next: NextFunc
   } catch (e) { next(e); }
 });
 
-// Counselor signup/login
-router.post('/counselor/signup', async (req: Request, res: Response, next: NextFunction) => {
+// Coordinator (formerly counselor) signup/login
+const coordinatorSignupHandler = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { name, email, password, signupSecret } = req.body || {};
     if (!name || !email || !password) return res.status(400).json({ ok: false, error: 'Missing fields' });
-    if (CONFIG.COUNSELOR_SIGNUP_SECRET && String(signupSecret || '') !== CONFIG.COUNSELOR_SIGNUP_SECRET) {
-      return res.status(403).json({ ok: false, error: 'Counselor signup disabled' });
+    if (CONFIG.COORDINATOR_SIGNUP_SECRET && String(signupSecret || '') !== CONFIG.COORDINATOR_SIGNUP_SECRET) {
+      return res.status(403).json({ ok: false, error: 'Coordinator signup disabled' });
     }
-    const user = await createUserWithRole(name, email, password, 'counselor');
+    const user = await createUserWithRole(name, email, password, 'coordinator');
     const token = signToken({ id: user._id.toString(), role: user.role, kind: 'user' });
     return res.json({ ok: true, token, user: { id: user._id, name: user.name, email: user.email, role: user.role } });
   } catch (e) { next(e); }
-});
+};
 
-router.post('/counselor/login', async (req: Request, res: Response, next: NextFunction) => {
+const coordinatorLoginHandler = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, password } = req.body || {};
-    const { user, token } = await loginWithRole(email, password, ['counselor']);
+    const { user, token } = await loginWithRole(email, password, ['coordinator', 'counselor']);
     return res.json({ ok: true, token, user: { id: user._id, name: user.name, email: user.email, role: user.role } });
   } catch (e) { next(e); }
-});
+};
+
+router.post('/coordinator/signup', coordinatorSignupHandler);
+router.post('/coordinator/login', coordinatorLoginHandler);
+
+// Legacy counselor endpoints (aliases)
+router.post('/counselor/signup', coordinatorSignupHandler);
+router.post('/counselor/login', coordinatorLoginHandler);
 
 // Generic admin / user login maps to /auth/login
 router.post('/login', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, password } = req.body || {};
-    const { user, token } = await loginWithRole(email, password, ['admin','mentor','teacher','counselor']);
+    const { user, token } = await loginWithRole(email, password, ['admin', 'mentor', 'teacher', 'coordinator', 'counselor']);
     return res.json({ ok: true, token, user: { id: user._id, name: user.name, email: user.email, role: user.role } });
   } catch (e) { next(e); }
 });

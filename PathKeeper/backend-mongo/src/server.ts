@@ -26,6 +26,8 @@ async function main() {
   app.use(morgan('dev'));
 
   app.get('/health', (_req, res) => res.json({ ok: true }));
+  // Frontend expects this path in some places.
+  app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
   app.use('/api/auth', authRouter);
   app.use('/api/students', studentsRouter);

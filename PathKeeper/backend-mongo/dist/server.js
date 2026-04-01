@@ -27,6 +27,8 @@ async function main() {
     app.use(express_1.default.urlencoded({ extended: true }));
     app.use((0, morgan_1.default)('dev'));
     app.get('/health', (_req, res) => res.json({ ok: true }));
+    // Frontend expects this path in some places.
+    app.get('/api/health', (_req, res) => res.json({ ok: true }));
     app.use('/api/auth', auth_1.default);
     app.use('/api/students', students_1.default);
     app.use('/api/mentee-form', menteeForm_1.default);

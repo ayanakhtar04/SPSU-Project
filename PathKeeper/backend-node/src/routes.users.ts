@@ -59,7 +59,7 @@ usersRouter.post('/', async (req, res) => {
   const { email, name, role, password } = req.body || {};
   if (!email || !name || !role || !password) return res.status(400).json({ ok:false, error:'Missing fields', status:400 });
   if (password.length < 8) return res.status(400).json({ ok:false, error:'Password too short', status:400 });
-  const allowedRoles = ['admin','counselor','viewer','mentor'];
+  const allowedRoles = ['admin','coordinator','counselor','viewer','mentor'];
   if (!allowedRoles.includes(role)) return res.status(400).json({ ok:false, error:'Invalid role', status:400 });
   try {
     const existing = await userStore.getByEmail(email);
@@ -123,7 +123,7 @@ usersRouter.post('/:id/reset-password', async (req, res) => {
 usersRouter.patch('/:id/role', async (req, res) => {
   const { id } = req.params;
   const { role } = req.body || {};
-  const allowedRoles = ['admin','counselor','viewer','mentor'];
+  const allowedRoles = ['admin','coordinator','counselor','viewer','mentor'];
   if (!role || !allowedRoles.includes(role)) return res.status(400).json({ ok:false, error:'Invalid role', status:400 });
   try {
     const existing = await userStore.getById(id);

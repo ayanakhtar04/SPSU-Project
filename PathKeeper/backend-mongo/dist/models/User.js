@@ -39,6 +39,6 @@ const UserSchema = new mongoose_1.Schema({
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true, index: true },
     passwordHash: { type: String, required: true },
-    role: { type: String, required: true, enum: ['viewer', 'student', 'mentor', 'teacher', 'counselor', 'admin'], default: 'viewer' },
+    role: { type: String, required: true, enum: ['viewer', 'student', 'mentor', 'teacher', 'coordinator', 'counselor', 'admin'], default: 'viewer' },
 }, { timestamps: true });
 exports.User = mongoose_1.default.model('User', UserSchema);

@@ -100,7 +100,7 @@ async function main() {
     const defaults = [
       { key:'attendance_improvement', title:'Attendance Improvement Plan', category:'Attendance', description:'Structured plan to improve attendance with weekly check-ins.', steps:[ 'Identify root causes', 'Set attendance goals', 'Weekly mentor review', 'Parent/guardian notification if no improvement' ] },
       { key:'academic_recovery', title:'Academic Performance Recovery', category:'Academics', description:'Plan to raise assessment scores over the term.', steps:[ 'Diagnostic assessment', 'Targeted study schedule', 'Peer tutoring assignment', 'Progress evaluation every 2 weeks' ] },
-      { key:'wellbeing_outreach', title:'Wellbeing Outreach', category:'Wellbeing', description:'Support plan addressing personal or emotional challenges.', steps:[ 'Initial wellbeing interview', 'Counselor referral if needed', 'Resource pack delivery', 'Follow-up after 1 week' ] }
+      { key:'wellbeing_outreach', title:'Wellbeing Outreach', category:'Wellbeing', description:'Support plan addressing personal or emotional challenges.', steps:[ 'Initial wellbeing interview', 'Coordinator referral if needed', 'Resource pack delivery', 'Follow-up after 1 week' ] }
     ];
     for (const p of defaults) {
       await prisma.interventionPlaybook.create({ data: { key: p.key, title: p.title, category: p.category, description: p.description, steps: JSON.stringify(p.steps) } });

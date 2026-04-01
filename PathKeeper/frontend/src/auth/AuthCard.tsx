@@ -6,7 +6,7 @@ import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 
 export interface AuthCardProps {
-  role: 'student' | 'mentor' | 'admin' | 'counselor';
+  role: 'student' | 'mentor' | 'admin' | 'coordinator' | 'counselor';
   mode: 'login' | 'signup';
   loading: boolean;
   error?: string | null;
@@ -43,7 +43,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({ role, mode, loading, error, 
   }
 
   const isStudent = role==='student';
-  const label = role==='student' ? 'Student' : role==='mentor' ? 'Mentor' : role==='counselor' ? 'Counselor' : 'Admin';
+  const label = role==='student' ? 'Student' : role==='mentor' ? 'Mentor' : (role==='coordinator' || role==='counselor') ? 'Coordinator' : 'Admin';
   const title = mode==='login'? `Login as ${label}` : `Sign up as ${label}`;
 
   return (
@@ -55,8 +55,8 @@ export const AuthCard: React.FC<AuthCardProps> = ({ role, mode, loading, error, 
       {isStudent && mode==='signup' && (
         <TextField label="Student Code (optional)" size="small" value={studentCode} onChange={e=>setStudentCode(e.target.value)} fullWidth />
       )}
-      {role==='counselor' && mode==='signup' && (
-        <TextField label="Counselor Signup Code (if required)" size="small" value={signupSecret} onChange={e=>setSignupSecret(e.target.value)} fullWidth />
+      {(role==='coordinator' || role==='counselor') && mode==='signup' && (
+        <TextField label="Coordinator Signup Code (if required)" size="small" value={signupSecret} onChange={e=>setSignupSecret(e.target.value)} fullWidth />
       )}
       <TextField label="Email" size="small" value={email} onChange={e=> { setEmail(e.target.value); if(emailErr) setEmailErr(validateEmail(e.target.value)); }} error={!!emailErr} helperText={emailErr||' '} fullWidth InputProps={{ startAdornment:<InputAdornment position="start"><MailOutlineIcon fontSize="small" /></InputAdornment> }} />
       <Tooltip title={mode==='signup' ? 'Min 8 chars, uppercase, number & symbol recommended' : ''} placement="top" arrow>
@@ -76,8 +76,8 @@ export const AuthCard: React.FC<AuthCardProps> = ({ role, mode, loading, error, 
       {role==='mentor' && mode==='signup' && !allowMentorSignup && (
         <Alert severity="warning" variant="standard" sx={{ fontSize:12 }}>Mentor signup disabled.</Alert>
       )}
-      {role==='counselor' && mode==='signup' && !allowCounselorSignup && (
-        <Alert severity="warning" variant="standard" sx={{ fontSize:12 }}>Counselor signup disabled.</Alert>
+      {(role==='coordinator' || role==='counselor') && mode==='signup' && !allowCounselorSignup && (
+        <Alert severity="warning" variant="standard" sx={{ fontSize:12 }}>Coordinator signup disabled.</Alert>
       )}
       <Box sx={{ textAlign:'center', mt:-0.5 }}>
         {role==='admin' ? (

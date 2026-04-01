@@ -21,6 +21,100 @@ import MenteeForm from './MenteeForm';
 import MentorProfileView from './MentorProfileView';
 import { fetchMy360, Student360Data } from '../mentor/student360Api';
 
+type StudentAssignmentItem = {
+  title: string;
+  dueAt: string; // ISO
+  status: 'pending' | 'submitted' | 'graded' | 'missing';
+  score?: number | null;
+};
+
+type StudentExamItem = {
+  title: string;
+  when: string; // ISO
+  room?: string;
+};
+
+type TimetableEntry = {
+  day: string; // Mon..Sun
+  start: string; // HH:MM
+  end: string; // HH:MM
+  subject: string;
+  room?: string;
+};
+
+function isoInDays(days: number, hour = 9, minute = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+
+function makeFallbackAssignments(): StudentAssignmentItem[] {
+  return [
+    { title: 'Data Structures — Assignment 3', dueAt: isoInDays(2, 23, 59), status: 'pending' },
+    { title: 'Mathematics — Tutorial Sheet', dueAt: isoInDays(4, 23, 59), status: 'pending' },
+    { title: 'English — Presentation Outline', dueAt: isoInDays(6, 18, 0), status: 'pending' },
+  ];
+}
+
+function makeFallbackExams(): StudentExamItem[] {
+  return [
+    { title: 'Midterm: Data Structures', when: isoInDays(5, 10, 0), room: 'Block B • Room 204' },
+    { title: 'Quiz: Calculus I', when: isoInDays(8, 9, 30), room: 'Block A • Room 102' },
+  ];
+}
+
+function makeFallbackTimetable(): TimetableEntry[] {
+  return [
+    { day: 'Mon', start: '09:00', end: '09:50', subject: 'Data Structures', room: 'Lab 1' },
+    { day: 'Mon', start: '10:00', end: '10:50', subject: 'Mathematics', room: 'A-102' },
+    { day: 'Tue', start: '09:00', end: '09:50', subject: 'English', room: 'C-201' },
+    { day: 'Tue', start: '11:00', end: '11:50', subject: 'Computer Networks', room: 'B-110' },
+    { day: 'Wed', start: '10:00', end: '10:50', subject: 'Mathematics', room: 'A-102' },
+    { day: 'Thu', start: '09:00', end: '09:50', subject: 'Data Structures', room: 'Lab 1' },
+    { day: 'Fri', start: '11:00', end: '11:50', subject: 'English', room: 'C-201' },
+  ];
+}
+
+function parseHHMMToMinutes(hhmm: string) {
+  const [h, m] = hhmm.split(':').map((x) => parseInt(x, 10));
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  return h * 60 + m;
+}
+
+function getNextClass(timetable: TimetableEntry[], now = new Date()) {
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+  const startOfTodayMinutes = now.getHours() * 60 + now.getMinutes();
+  const todayName = dayNames[now.getDay()];
+
+  const byDay = new Map<string, TimetableEntry[]>();
+  for (const entry of timetable) {
+    const list = byDay.get(entry.day) || [];
+    list.push(entry);
+    byDay.set(entry.day, list);
+  }
+  for (const [k, list] of byDay.entries()) {
+    list.sort((a, b) => (parseHHMMToMinutes(a.start) ?? 0) - (parseHHMMToMinutes(b.start) ?? 0));
+    byDay.set(k, list);
+  }
+
+  // Search today then next 6 days.
+  for (let offset = 0; offset < 7; offset++) {
+    const d = new Date(now);
+    d.setDate(now.getDate() + offset);
+    const day = dayNames[d.getDay()];
+    const list = byDay.get(day) || [];
+    for (const entry of list) {
+      const startMin = parseHHMMToMinutes(entry.start);
+      if (startMin == null) continue;
+      if (offset > 0 || startMin > startOfTodayMinutes) {
+        return { day, entry, startsInMinutes: offset === 0 ? (startMin - startOfTodayMinutes) : null };
+      }
+    }
+  }
+  return null;
+}
+
 // Synthetic fallbacks (performance history & courses) until backend provides richer student metrics
 const fallbackPerformanceHistory = [
   { month: 'Jan', score: 60 }, { month: 'Feb', score: 55 }, { month: 'Mar', score: 62 },
@@ -298,6 +392,141 @@ const ProfilePage: React.FC<{ student: ViewStudent }> = ({ student }) => (
   </Paper>
 );
 
+const AcademicsPage: React.FC<{
+  student: ViewStudent;
+  assignments: StudentAssignmentItem[];
+  exams: StudentExamItem[];
+  timetable: TimetableEntry[];
+}> = ({ student, assignments, exams, timetable }) => {
+  const now = new Date();
+  const next = getNextClass(timetable, now);
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+  const today = dayNames[now.getDay()];
+  const todays = timetable.filter((t) => t.day === today);
+
+  const upcomingAssignments = assignments
+    .slice()
+    .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
+
+  const upcomingExams = exams
+    .slice()
+    .sort((a, b) => new Date(a.when).getTime() - new Date(b.when).getTime());
+
+  return (
+    <Stack spacing={4}>
+      <Stack spacing={0.5}>
+        <Typography variant="h4" fontWeight={700}>Academics</Typography>
+        <Typography variant="body2" color="text.secondary">Attendance, assignments, exams, and timetable.</Typography>
+      </Stack>
+
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(2,1fr)', lg: 'repeat(4,1fr)' } }}>
+        <StatCard title="Attendance" value={`${student.attendance}%`} change="" icon={<Groups2Icon fontSize="small" />} />
+        <StatCard title="Assignments" value={`${student.assignmentsSubmitted}%`} change="" icon={<TaskAltIcon fontSize="small" />} />
+        <StatCard title="Upcoming Exams" value={upcomingExams.length} change="" icon={<SchoolIcon fontSize="small" />} />
+        <StatCard title="Next Class" value={next ? `${next.entry.subject}` : '—'} change={next ? `${next.day} ${next.entry.start}` : ''} icon={<DashboardIcon fontSize="small" />} />
+      </Box>
+
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' } }}>
+        <Paper elevation={0} sx={{ p: 3, border: (t) => `1px solid ${t.palette.divider}`, borderRadius: 3 }}>
+          <Typography variant="h6" fontWeight={700} mb={1}>Upcoming Assignments</Typography>
+          {upcomingAssignments.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No assignments found.</Typography>
+          ) : (
+            <TableContainer>
+              <Table size="small" stickyHeader>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Title</TableCell>
+                    <TableCell>Due</TableCell>
+                    <TableCell>Status</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {upcomingAssignments.slice(0, 8).map((a, idx) => (
+                    <TableRow key={idx} hover>
+                      <TableCell>
+                        <Typography variant="body2" fontWeight={600} noWrap>{a.title}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="caption" color="text.secondary" noWrap>{new Date(a.dueAt).toLocaleString()}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Chip size="small" label={a.status} variant={a.status === 'pending' ? 'filled' : 'outlined'} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Paper>
+
+        <Paper elevation={0} sx={{ p: 3, border: (t) => `1px solid ${t.palette.divider}`, borderRadius: 3 }}>
+          <Typography variant="h6" fontWeight={700} mb={1}>Upcoming Exams</Typography>
+          {upcomingExams.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No upcoming exams found.</Typography>
+          ) : (
+            <Stack spacing={1.2}>
+              {upcomingExams.slice(0, 6).map((ex, idx) => (
+                <Box key={idx} sx={{ p: 1.5, borderRadius: 2, bgcolor: (t) => t.palette.action.hover, display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="subtitle2" fontWeight={700} noWrap>{ex.title}</Typography>
+                    <Typography variant="caption" color="text.secondary" noWrap>{new Date(ex.when).toLocaleString()}</Typography>
+                  </Box>
+                  <Chip size="small" variant="outlined" label={ex.room || 'TBA'} />
+                </Box>
+              ))}
+            </Stack>
+          )}
+        </Paper>
+      </Box>
+
+      <Paper elevation={0} sx={{ p: 3, border: (t) => `1px solid ${t.palette.divider}`, borderRadius: 3 }}>
+        <Stack spacing={1.5}>
+          <Typography variant="h6" fontWeight={700}>Timetable</Typography>
+          <Paper elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: (t) => t.palette.action.hover }}>
+            <Typography variant="subtitle2" fontWeight={700}>Next Class</Typography>
+            {next ? (
+              <Typography variant="body2" color="text.secondary">
+                {next.entry.subject}{next.entry.room ? ` • ${next.entry.room}` : ''} — {next.day} {next.entry.start}–{next.entry.end}
+                {next.startsInMinutes != null ? ` (in ${next.startsInMinutes} min)` : ''}
+              </Typography>
+            ) : (
+              <Typography variant="body2" color="text.secondary">No upcoming class found.</Typography>
+            )}
+          </Paper>
+
+          <Typography variant="subtitle2" fontWeight={700}>Today ({today})</Typography>
+          {todays.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No classes scheduled today.</Typography>
+          ) : (
+            <TableContainer>
+              <Table size="small" stickyHeader>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Time</TableCell>
+                    <TableCell>Subject</TableCell>
+                    <TableCell>Room</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {todays.map((t, idx) => (
+                    <TableRow key={idx} hover>
+                      <TableCell><Typography variant="caption" color="text.secondary" noWrap>{t.start}–{t.end}</Typography></TableCell>
+                      <TableCell><Typography variant="body2" fontWeight={600} noWrap>{t.subject}</Typography></TableCell>
+                      <TableCell><Typography variant="caption" color="text.secondary" noWrap>{t.room || '—'}</Typography></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Stack>
+      </Paper>
+    </Stack>
+  );
+};
+
 const SettingsPage: React.FC<{ dark: boolean; onToggleDark: () => void }> = ({ dark, onToggleDark }) => (
   <Stack spacing={4}>
     <Typography variant="h4" fontWeight={700}>Settings</Typography>
@@ -319,11 +548,14 @@ const StudentApp: React.FC<StudentAppProps> = ({ logout }) => {
   const { dark, toggleDark } = useDarkMode();
   const { session } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [page, setPage] = useState<'dashboard' | 'profile' | 'settings' | 'form' | 'mentor-profile'>('dashboard');
+  const [page, setPage] = useState<'dashboard' | 'academics' | 'profile' | 'settings' | 'form' | 'mentor-profile'>('dashboard');
   const [student, setStudent] = useState<ViewStudent | null>(null);
   const [attendanceSeries, setAttendanceSeries] = useState<{ month:string; pct:number }[]>(fallbackAttendanceHistory);
   const [interventions, setInterventions] = useState<{ date:string; text:string }[]>(fallbackInterventions);
   const [rawRows, setRawRows] = useState<{ type:string; when:string; value:string }[]>(fallbackRawRows);
+  const [assignments, setAssignments] = useState<StudentAssignmentItem[]>(makeFallbackAssignments());
+  const [exams, setExams] = useState<StudentExamItem[]>(makeFallbackExams());
+  const [timetable, setTimetable] = useState<TimetableEntry[]>(makeFallbackTimetable());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -349,6 +581,18 @@ const StudentApp: React.FC<StudentAppProps> = ({ logout }) => {
         const history = (s360?.trend?.length ? s360!.trend.map((d: any, i: number) => ({ month: String(i+1), score: Math.round((1 - (d.score ?? 0)) * 100) })) : fallbackPerformanceHistory);
         const mappedRows = s360?.assignments?.slice(0,12)?.map((a: any) => ({ type: a.type || 'Assignment', when: a.when || a.date || new Date().toISOString(), value: (a.score != null ? String(a.score) : (a.status || '—')) })) || fallbackRawRows;
         const mappedInterventions = s360?.notes?.slice(0,12)?.map((n: any) => ({ date: n.createdAt || n.date || new Date().toISOString(), text: n.text || n.note || 'Note' })) || fallbackInterventions;
+        const mappedAssignments: StudentAssignmentItem[] = (() => {
+          const list = s360?.assignments;
+          if (!Array.isArray(list) || list.length === 0) return makeFallbackAssignments();
+          return list.slice(0, 30).map((a: any, idx: number) => {
+            const title = a.title || a.name || a.label || a.type || `Assignment ${idx + 1}`;
+            const when = a.dueAt || a.due || a.when || a.date || isoInDays(2);
+            const score = (typeof a.score === 'number') ? a.score : null;
+            const statusRaw = String(a.status || '').toLowerCase();
+            const status: StudentAssignmentItem['status'] = statusRaw === 'submitted' ? 'submitted' : statusRaw === 'missing' ? 'missing' : (score != null ? 'graded' : 'pending');
+            return { title: String(title), dueAt: new Date(when).toISOString(), status, score };
+          });
+        })();
         // Attendance series: if we only have a single percentage, project a flat recent series
         const series = (() => {
           if (typeof att === 'number') {
@@ -402,6 +646,9 @@ const StudentApp: React.FC<StudentAppProps> = ({ logout }) => {
         setRawRows(mappedRows);
         setInterventions(mappedInterventions);
         setAttendanceSeries(series);
+        setAssignments(mappedAssignments);
+        setExams(makeFallbackExams());
+        setTimetable(makeFallbackTimetable());
       })
       .catch(e => setError(e.message))
       .finally(()=> setLoading(false));
@@ -443,6 +690,7 @@ const StudentApp: React.FC<StudentAppProps> = ({ logout }) => {
       case 'form': return <MenteeForm />;
       case 'mentor-profile': return <MentorProfileView mentorId={student.mentorId} />;
       case 'dashboard': return <DashboardPage student={student} attendanceSeries={attendanceSeries} interventions={interventions} rawRows={rawRows} />;
+      case 'academics': return <AcademicsPage student={student} assignments={assignments} exams={exams} timetable={timetable} />;
       case 'profile': return <ProfilePage student={student} />;
       case 'settings': return <SettingsPage dark={dark} onToggleDark={toggleDark} />;
       default: return null;
@@ -465,6 +713,7 @@ const StudentApp: React.FC<StudentAppProps> = ({ logout }) => {
         <Divider />
         <Stack spacing={0.5} sx={{ p: 1.2, flex: 1 }}>
           <NavBtn active={page === 'dashboard'} icon={<DashboardIcon fontSize="small" />} label="Dashboard" onClick={() => setPage('dashboard')} open={sidebarOpen} />
+          <NavBtn active={page === 'academics'} icon={<SchoolIcon fontSize="small" />} label="Academics" onClick={() => setPage('academics')} open={sidebarOpen} />
           <NavBtn active={page === 'profile'} icon={<PersonIcon fontSize="small" />} label="Profile" onClick={() => setPage('profile')} open={sidebarOpen} />
           <NavBtn active={page === 'settings'} icon={<SettingsIcon fontSize="small" />} label="Settings" onClick={() => setPage('settings')} open={sidebarOpen} />
           <NavBtn active={page === 'form'} icon={<TaskAltIcon fontSize="small" />} label="Mentee Form" onClick={() => setPage('form')} open={sidebarOpen} />

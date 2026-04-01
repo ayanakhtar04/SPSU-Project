@@ -22,11 +22,11 @@ async function assignMentorToStudent(opts) {
     if (mentor.role !== 'mentor' && mentor.role !== 'teacher') {
         throw Object.assign(new Error('mentorId must be a mentor/teacher'), { status: 400 });
     }
-    const counselor = await User_1.User.findById(assignedByObjectId);
-    if (!counselor)
+    const assignedByUser = await User_1.User.findById(assignedByObjectId);
+    if (!assignedByUser)
         throw Object.assign(new Error('AssignedBy user not found'), { status: 404 });
-    if (counselor.role !== 'counselor') {
-        throw Object.assign(new Error('Only counselors can assign mentors'), { status: 403 });
+    if (assignedByUser.role !== 'coordinator' && assignedByUser.role !== 'counselor') {
+        throw Object.assign(new Error('Only coordinators can assign mentors'), { status: 403 });
     }
     const assignment = await MentorAssignment_1.MentorAssignment.findOneAndUpdate({ studentId: studentObjectId }, { $set: { mentorId: mentorObjectId, assignedBy: assignedByObjectId } }, { upsert: true, new: true });
     // Backward compatibility: keep Student.mentorId in sync

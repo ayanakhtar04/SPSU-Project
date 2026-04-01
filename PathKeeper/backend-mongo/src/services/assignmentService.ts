@@ -21,10 +21,10 @@ export async function assignMentorToStudent(opts: {
     throw Object.assign(new Error('mentorId must be a mentor/teacher'), { status: 400 });
   }
 
-  const counselor = await User.findById(assignedByObjectId);
-  if (!counselor) throw Object.assign(new Error('AssignedBy user not found'), { status: 404 });
-  if (counselor.role !== 'counselor') {
-    throw Object.assign(new Error('Only counselors can assign mentors'), { status: 403 });
+  const assignedByUser = await User.findById(assignedByObjectId);
+  if (!assignedByUser) throw Object.assign(new Error('AssignedBy user not found'), { status: 404 });
+  if (assignedByUser.role !== 'coordinator' && assignedByUser.role !== 'counselor') {
+    throw Object.assign(new Error('Only coordinators can assign mentors'), { status: 403 });
   }
 
   const assignment = await MentorAssignment.findOneAndUpdate(

@@ -14,7 +14,7 @@ const Student_1 = require("../models/Student");
 const User_1 = require("../models/User");
 const router = express_1.default.Router();
 function isMentorRole(role) {
-    return role === 'mentor' || role === 'admin' || role === 'teacher' || role === 'counselor';
+    return role === 'mentor' || role === 'admin' || role === 'teacher' || role === 'coordinator' || role === 'counselor';
 }
 // Save or update mentee form (student only, resolves studentId from current user)
 router.post('/', auth_1.authRequired, async (req, res) => {
@@ -112,9 +112,7 @@ router.get('/:studentId/pdf', auth_1.authRequired, async (req, res) => {
         if (!allow)
             return res.status(403).json({ ok: false, error: 'forbidden' });
         const mf = await MenteeForm_1.MenteeForm.findOne({ studentId: lookupStudentId }).lean();
-        if (!mf)
-            return res.status(404).json({ ok: false, error: 'not found' });
-        const data = mf.data || {};
+        const data = mf?.data || {};
         const filename = `${data.enrollment || 'NA'}_${data.course || 'NA'}_${data.semester || 'NA'}.pdf`.replace(/[^a-zA-Z0-9._-]/g, '_');
         // ------------------------------------------------------------------
         // PDF-Lib Template Injection

@@ -10,6 +10,61 @@ import { deriveRiskTierFor } from './util/risk';
 
 const router = Router();
 
+// Coordinator (formerly counselor) signup/login.
+// Back-compat: keep /counselor/* endpoints, but create users as role 'coordinator'.
+const COORDINATOR_SIGNUP_SECRET = process.env.COORDINATOR_SIGNUP_SECRET || process.env.COUNSELOR_SIGNUP_SECRET;
+function requireCoordinatorSecretIfConfigured(provided?: string) {
+  if (!COORDINATOR_SIGNUP_SECRET) return;
+  if (!provided || provided !== COORDINATOR_SIGNUP_SECRET) {
+    const err: any = new Error('Invalid signup secret');
+    err.status = 403;
+    throw err;
+  }
+}
+
+async function coordinatorSignup(req: any, res: any) {
+  const { name, email, password, signupSecret } = req.body || {};
+  if (!name || !email || !password) return res.status(400).json({ ok:false, error:'Missing fields' });
+  if (password.length < 8) return res.status(400).json({ ok:false, error:'Password too short' });
+  try {
+    requireCoordinatorSecretIfConfigured(signupSecret);
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) return res.status(409).json({ ok:false, error:'Email in use' });
+    const existingStudent = await prisma.student.findUnique({ where: { email } });
+    if (existingStudent) return res.status(409).json({ ok:false, error:'Email in use' });
+    const hash = await bcrypt.hash(password, 10);
+    const user = await prisma.user.create({ data: { name, email, role: 'coordinator', passwordHash: hash } });
+    const token = signUser(user as any, { kind: 'user', expiresIn: '2h' });
+    return res.json({ ok:true, token, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+  } catch (e: any) {
+    const status = e?.status || 500;
+    return res.status(status).json({ ok:false, error: e?.message || 'Signup failed' });
+  }
+}
+
+async function coordinatorLogin(req: any, res: any) {
+  const { email, password } = req.body || {};
+  if (!email || !password) return res.status(400).json({ ok:false, error:'Email and password required' });
+  try {
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user || !(user.role === 'coordinator' || user.role === 'counselor' || user.role === 'admin')) {
+      return res.status(401).json({ ok:false, error:'Invalid credentials' });
+    }
+    const match = await bcrypt.compare(password, user.passwordHash);
+    if (!match) return res.status(401).json({ ok:false, error:'Invalid credentials' });
+    const token = signUser(user as any, { kind: 'user', expiresIn: '2h' });
+    return res.json({ ok:true, token, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+  } catch {
+    return res.status(500).json({ ok:false, error:'Login failed' });
+  }
+}
+
+router.post('/coordinator/signup', coordinatorSignup);
+router.post('/coordinator/login', coordinatorLogin);
+// Legacy counselor endpoints
+router.post('/counselor/signup', coordinatorSignup);
+router.post('/counselor/login', coordinatorLogin);
+
 // Helpers
 function signStudentToken(student: any) {
   return signUser({ id: student.id, email: student.email, role: 'viewer', name: student.name } as any, { kind: 'student', expiresIn: '2h' });

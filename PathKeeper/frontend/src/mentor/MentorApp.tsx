@@ -641,9 +641,9 @@ const MentorApp: React.FC = () => {
   const decodedRole = decoded?.role || decoded?.user?.role;
   const decodedId = decoded?.id || decoded?.user?.id;
 
-  const allowed = ['mentor','teacher','counselor','admin'];
+  const allowed = ['mentor', 'teacher', 'coordinator', 'counselor', 'admin'];
   if (!session) return <Box p={4}><Typography>Not authenticated</Typography></Box>;
-  if (!decodedRole || !allowed.includes(decodedRole)) return <Box p={4}><Typography variant="h5" fontWeight={700}>Forbidden</Typography><Typography variant="body2" color="text.secondary">Mentor or counselor role required.</Typography></Box>;
+  if (!decodedRole || !allowed.includes(decodedRole)) return <Box p={4}><Typography variant="h5" fontWeight={700}>Forbidden</Typography><Typography variant="body2" color="text.secondary">Mentor, teacher, coordinator, or admin role required.</Typography></Box>;
 
   const [query, setQuery] = useState('');
   const [deptFilter, setDeptFilter] = useState<string>('All');

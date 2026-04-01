@@ -1,23 +1,29 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
-// Backend URL: default now points to Node auth backend on port 6060.
-// Override via env BACKEND_URL (PowerShell example):
-//   $env:BACKEND_URL="http://localhost:6060"; npm run dev
-// Or create .env.local with BACKEND_URL=http://localhost:6060
-const BACKEND_URL = (globalThis?.process && globalThis.process.env?.BACKEND_URL) || 'http://localhost:6060';
+export default defineConfig(({ mode }) => {
+  // Backend URL for /api proxy.
+  // Priority: VITE_BACKEND_URL > BACKEND_URL > default (backend-mongo:5050)
+  // PowerShell examples:
+  //   $env:VITE_BACKEND_URL="http://localhost:5050"; npm run dev
+  //   $env:BACKEND_URL="http://localhost:6060"; npm run dev
+  // Or create `frontend/.env.local`:
+  //   VITE_BACKEND_URL=http://localhost:5050
+  const env = loadEnv(mode, process.cwd(), '');
+  const BACKEND_URL = env.VITE_BACKEND_URL || env.BACKEND_URL || 'http://localhost:5050';
 
-export default defineConfig({
-  base: "/",
-  plugins: [react()],
-  server: {
-    proxy: {
-      '/api': {
-        target: BACKEND_URL,
-        changeOrigin: true,
-        secure: false,
+  return {
+    base: '/',
+    plugins: [react()],
+    server: {
+      proxy: {
+        '/api': {
+          target: BACKEND_URL,
+          changeOrigin: true,
+          secure: false,
+        },
       },
     },
-  },
-})
+  };
+});

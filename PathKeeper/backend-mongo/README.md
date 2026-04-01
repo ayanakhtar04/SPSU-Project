@@ -3,7 +3,7 @@
 This backend is a fresh Node.js + Express + TypeScript + MongoDB implementation designed to work with the existing React frontend under `PathKeeper/frontend`, without changing the UI.
 
 - No ML or risk-analysis endpoints are implemented.
-- All authentication is JWT-based with role support (viewer/student, mentor, teacher, counselor, admin).
+- All authentication is JWT-based with role support (viewer/student, mentor, teacher, coordinator, admin). (`counselor` is supported as a legacy alias.)
 
 ## Quick start
 

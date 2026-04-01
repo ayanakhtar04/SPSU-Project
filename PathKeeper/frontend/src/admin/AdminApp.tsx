@@ -66,7 +66,7 @@ const DashboardPage: React.FC<{
         <StatCard title="Students" value={students.length} change="" icon={<GroupIcon fontSize="small" />} />
         <StatCard title="Unassigned" value={unassigned} change="" icon={<GroupIcon fontSize="small" />} />
         <StatCard title="Mentors" value={counts.mentors} change="" icon={<GroupIcon fontSize="small" />} />
-        <StatCard title="Counselors" value={counts.counselors} change="" icon={<GroupIcon fontSize="small" />} />
+        <StatCard title="Coordinators" value={counts.counselors} change="" icon={<GroupIcon fontSize="small" />} />
       </Box>
 
       <Paper elevation={0} sx={{ p: 3, border: (t) => `1px solid ${t.palette.divider}`, borderRadius: 3 }}>
@@ -80,7 +80,7 @@ const DashboardPage: React.FC<{
           <Button variant="outlined" onClick={() => onGo('overview')}>Overview</Button>
           <Button variant="outlined" onClick={() => onGo('students')}>Manage Students</Button>
           <Button variant="outlined" onClick={() => onGo('mentors')}>Manage Mentor</Button>
-          <Button variant="outlined" onClick={() => onGo('counselors')}>Manage Counselor</Button>
+          <Button variant="outlined" onClick={() => onGo('counselors')}>Manage Coordinator</Button>
           <Button variant="outlined" onClick={() => onGo('users')}>All Users</Button>
         </Stack>
       </Paper>
@@ -173,7 +173,7 @@ const OverviewPage: React.FC<{
             <Typography variant="body2">Total Users: {counts.totalUsers}</Typography>
             <Typography variant="body2">Admins: {counts.admins}</Typography>
             <Typography variant="body2">Mentors: {counts.mentors}</Typography>
-            <Typography variant="body2">Counselors: {counts.counselors}</Typography>
+            <Typography variant="body2">Coordinators: {counts.counselors}</Typography>
           </Stack>
         </Paper>
         <Paper elevation={0} sx={{ p: 3, border: (t) => `1px solid ${t.palette.divider}`, borderRadius: 3 }}>
@@ -226,7 +226,7 @@ const OverviewPage: React.FC<{
             <Typography variant="body2">Total Users: {counts.totalUsers}</Typography>
             <Typography variant="body2">Admins: {counts.admins}</Typography>
             <Typography variant="body2">Mentors: {counts.mentors}</Typography>
-            <Typography variant="body2">Counselors: {counts.counselors}</Typography>
+            <Typography variant="body2">Coordinators: {counts.counselors}</Typography>
             <Typography variant="body2">Students: {students.length}</Typography>
             <Typography variant="body2">Unassigned Students: {unassigned}</Typography>
           </Stack>
@@ -381,7 +381,11 @@ const UserManagementPage: React.FC<{ token: string | undefined; roleFilter?: str
                   {editingRoleId === u.id ? (
                     <Stack direction="row" spacing={1} alignItems="center">
                       <TextField select size="small" value={editingRoleValue} onChange={e=> setEditingRoleValue(e.target.value)} sx={{ minWidth:110 }}>
-                        {['viewer','counselor','mentor','admin'].map(r=> <MenuItem key={r} value={r}>{r}</MenuItem>)}
+                        <MenuItem value="viewer">Viewer</MenuItem>
+                        <MenuItem value="coordinator">Coordinator</MenuItem>
+                        <MenuItem value="mentor">Mentor</MenuItem>
+                        <MenuItem value="admin">Admin</MenuItem>
+                        <MenuItem value="counselor">Coordinator (legacy)</MenuItem>
                       </TextField>
                       <Button size="small" variant="contained" onClick={confirmRoleChange} disabled={!editingRoleValue}>Save</Button>
                       <Button size="small" onClick={()=> { setEditingRoleId(null); setEditingRoleValue(''); }}>Cancel</Button>
@@ -419,7 +423,7 @@ const UserManagementPage: React.FC<{ token: string | undefined; roleFilter?: str
           <TextField label="Email" fullWidth type="email" value={form.email} onChange={e=> setForm(f=> ({ ...f, email: e.target.value }))} />
             <TextField label="Role" select fullWidth value={form.role} disabled={!!roleFilter || hideRoleSelect} onChange={e=> setForm(f=> ({ ...f, role: e.target.value }))}>
               <MenuItem value="viewer">Viewer</MenuItem>
-              <MenuItem value="counselor">Counselor</MenuItem>
+              <MenuItem value="coordinator">Coordinator</MenuItem>
               <MenuItem value="mentor">Mentor</MenuItem>
               <MenuItem value="admin">Admin</MenuItem>
             </TextField>
@@ -661,7 +665,7 @@ const AdminApp: React.FC = () => {
         getTotal(),
         getTotal('admin'),
         getTotal('mentor'),
-        getTotal('counselor')
+        getTotal('coordinator')
       ]);
       setCounts({ totalUsers, admins, mentors, counselors });
     } catch {
@@ -786,7 +790,7 @@ const AdminApp: React.FC = () => {
           </Paper>
         );
       case 'counselors':
-        return <UserManagementPage token={session?.token} roleFilter="counselor" title="Manage Counselor" hideRoleSelect />;
+        return <UserManagementPage token={session?.token} roleFilter="coordinator" title="Manage Coordinator" hideRoleSelect />;
       case 'audit':
         return <AuditLogsPage token={session?.token} />;
       case 'notifications':
@@ -817,7 +821,7 @@ const AdminApp: React.FC = () => {
           <NavBtn active={page==='admins'} icon={<GroupIcon fontSize="small" />} label="Admins" onClick={()=> setPage('admins')} open={sidebarOpen} />
           <NavBtn active={page==='mentors'} icon={<GroupIcon fontSize="small" />} label="Manage Mentor" onClick={()=> setPage('mentors')} open={sidebarOpen} />
           <NavBtn active={page==='students'} icon={<GroupIcon fontSize="small" />} label="Manage Students" onClick={()=> setPage('students')} open={sidebarOpen} />
-          <NavBtn active={page==='counselors'} icon={<GroupIcon fontSize="small" />} label="Manage Counselor" onClick={()=> setPage('counselors')} open={sidebarOpen} />
+          <NavBtn active={page==='counselors'} icon={<GroupIcon fontSize="small" />} label="Manage Coordinator" onClick={()=> setPage('counselors')} open={sidebarOpen} />
           <NavBtn active={page==='audit'} icon={<SpaceDashboardIcon fontSize="small" />} label="Audit Logs" onClick={()=> setPage('audit')} open={sidebarOpen} />
           <Divider flexItem sx={{ my:1 }} />
           <NavBtn active={page==='overview'} icon={<SpaceDashboardIcon fontSize="small" />} label="Overview" onClick={()=> setPage('overview')} open={sidebarOpen} />

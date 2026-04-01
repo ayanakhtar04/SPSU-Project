@@ -125,7 +125,16 @@ const MenteeForm: React.FC<MenteeFormProps> = ({ studentId: propStudentId, isMen
         const res = await fetch(`${API_BASE}/mentee-form/${targetStudentId}/pdf`, {
           headers: { Authorization: `Bearer ${session.token}` }
         });
-        if (!res.ok) throw new Error('Download failed');
+                if (!res.ok) {
+                    let detail = '';
+                    try {
+                        const j = await res.json();
+                        detail = j?.error || j?.message || '';
+                    } catch {
+                        /* ignore */
+                    }
+                    throw new Error(detail ? `Download failed: ${detail}` : `Download failed (HTTP ${res.status})`);
+                }
         const blob = await res.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -135,7 +144,7 @@ const MenteeForm: React.FC<MenteeFormProps> = ({ studentId: propStudentId, isMen
         a.click();
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
-      } catch(e) { alert('Failed to download PDF'); }
+            } catch(e: any) { alert(e?.message || 'Failed to download PDF'); }
   };
 
   const isStudentFieldDisabled = isMentor;

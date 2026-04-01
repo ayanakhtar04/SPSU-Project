@@ -121,7 +121,7 @@ const App = React.forwardRef<AppRef, AppProps>(({ navOpen = true }, ref) => {
       } catch { /* ignore */ }
     }
     if (!role) role = (session as any)?.kind;
-    const allowed = ['mentor','admin','counselor','teacher'];
+    const allowed = ['mentor', 'admin', 'coordinator', 'counselor', 'teacher'];
     if (!session?.token || !role || !allowed.includes(role)) {
       setStudents([]);
       if (!session?.token) setError('Awaiting authentication...'); else setError('Mentor access required.');

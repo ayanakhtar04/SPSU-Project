@@ -7,7 +7,8 @@ const authBaseOverride = viteEnv.VITE_AUTH_API_BASE as string | undefined;
 const base = (authBaseOverride ? authBaseOverride.replace(/\/$/, '') : `${API_BASE.replace(/\/$/, '')}/auth`);
 
 async function json<T>(url: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(init?.headers||{}) }, ...init });
+  const headers = { 'Content-Type': 'application/json', ...(init?.headers || {}) };
+  const r = await fetch(url, { ...init, headers });
   if (!r.ok) {
     let detail = '';
     try { const body = await r.json(); detail = body?.error || body?.message || JSON.stringify(body); } catch { /* ignore */ }
@@ -31,9 +32,14 @@ export const teacherSignup = (data: { name:string; email:string; password:string
 export const teacherLogin = (data: { email:string; password:string }) =>
   json<AuthResult>(`${base}/teacher/login`, { method:'POST', body: JSON.stringify(data) });
 export const counselorSignup = (data: { name:string; email:string; password:string; signupSecret?: string }) =>
-  json<AuthResult>(`${base}/counselor/signup`, { method:'POST', body: JSON.stringify(data) });
+  json<AuthResult>(`${base}/coordinator/signup`, { method:'POST', body: JSON.stringify(data) });
 export const counselorLogin = (data: { email:string; password:string }) =>
-  json<AuthResult>(`${base}/counselor/login`, { method:'POST', body: JSON.stringify(data) });
+  json<AuthResult>(`${base}/coordinator/login`, { method:'POST', body: JSON.stringify(data) });
+
+export const coordinatorSignup = (data: { name:string; email:string; password:string; signupSecret?: string }) =>
+  json<AuthResult>(`${base}/coordinator/signup`, { method:'POST', body: JSON.stringify(data) });
+export const coordinatorLogin = (data: { email:string; password:string }) =>
+  json<AuthResult>(`${base}/coordinator/login`, { method:'POST', body: JSON.stringify(data) });
 // Generic user login (admin / any persisted user) maps to /auth/login
 export const adminLogin = (data: { email:string; password:string }) =>
   json<AuthResult>(`${base}/login`, { method:'POST', body: JSON.stringify(data) });

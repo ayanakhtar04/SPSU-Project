@@ -31,9 +31,14 @@ export function requireRole(roles: string[]) {
 }
 
 export function requireCounselor(req: AuthedRequest, res: Response, next: NextFunction) {
-  if (req.user?.role !== 'counselor') return res.status(403).json({ ok: false, error: 'Counselor role required' });
+  if (req.user?.role !== 'coordinator' && req.user?.role !== 'counselor') {
+    return res.status(403).json({ ok: false, error: 'Coordinator role required' });
+  }
   return next();
 }
+
+// Preferred name going forward; keep requireCounselor for existing imports.
+export const requireCoordinator = requireCounselor;
 
 export function requireMentorOrTeacher(req: AuthedRequest, res: Response, next: NextFunction) {
   const role = req.user?.role;

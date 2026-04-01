@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.requireCoordinator = void 0;
 exports.authRequired = authRequired;
 exports.signToken = signToken;
 exports.requireRole = requireRole;
@@ -36,10 +37,13 @@ function requireRole(roles) {
     };
 }
 function requireCounselor(req, res, next) {
-    if (req.user?.role !== 'counselor')
-        return res.status(403).json({ ok: false, error: 'Counselor role required' });
+    if (req.user?.role !== 'coordinator' && req.user?.role !== 'counselor') {
+        return res.status(403).json({ ok: false, error: 'Coordinator role required' });
+    }
     return next();
 }
+// Preferred name going forward; keep requireCounselor for existing imports.
+exports.requireCoordinator = requireCounselor;
 function requireMentorOrTeacher(req, res, next) {
     const role = req.user?.role;
     if (role !== 'mentor' && role !== 'teacher')
